@@ -98,7 +98,7 @@ export class HeroArrival {
   setReduced(reduced: boolean) { if (reduced) this.finish(); }
 
   private finish() {
-    if (!this.active && this.root.dataset.arrival === 'done') return;
+    if (!this.active && this.overlay.hidden && this.root.dataset.arrival === 'done') return;
     this.active = false;
     this.root.dataset.arrival = 'done';
     this.overlay.hidden = true;

@@ -93,7 +93,7 @@ export const projectRegistry: readonly ProjectRecord[] = [
     role: 'Personal project / wedding invitation',
     year: 'Family celebration',
     stack: ['Digital invitation'],
-    url: 'https://save-the-date-md.netlify.app/',
+    url: 'https://meenakshiwedsdivyam.in/',
     summary: 'A digital save-the-date for my sister’s wedding, styled with Bollywood romance, colour, and cinematic drama.',
     outcomes: [{ label: 'For', value: 'My sister’s wedding celebration.', verification: 'verified', source: 'Project owner description' }],
     palette: { base: '#4b1026', accent: '#d99a36', signal: '#f0c55b' },

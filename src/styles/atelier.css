@@ -84,7 +84,7 @@
     .atelier-state { font-size: 7px; gap: 6px; }
     .atelier-canvas { height: 670px; }
     .atelier-coordinate { left: 20px; top: 23px; font-size: 6px; }
-    .atelier-title { left: 6%; top: 12%; width: 88%; }
+    .atelier-title { left: 6%; top: 12%; width: 79%; }
     .atelier-title-line { font-size: clamp(36px, 11.5vw, 76px); }
     .atelier-type-grab > em { font-size: clamp(48px, 15vw, 99px); }
     .atelier-handle { top: -24px; font-size: 10px; }

@@ -42,6 +42,7 @@ const compiled = ts.transpileModule(source, { compilerOptions: { target: ts.Scri
 const { HeroArrival } = await import(`data:text/javascript;base64,${Buffer.from(compiled).toString('base64')}`);
 
 class ElementStub extends EventTarget {
+  dataset = {};
   hidden = false;
   innerHTML = '<span>Interfaces.</span><span>With feeling.</span>';
   attributes = new Map();
@@ -91,8 +92,8 @@ test('the projection clones and measures the real heading, then starts coordinat
   const { root, overlay, timers, controller, elements } = setup();
   assert.equal(root.dataset.arrival, 'playing');
   assert.equal(overlay.querySelector('.arrival-type').innerHTML, '<span>Interfaces.</span><span>With feeling.</span>');
-  assert.equal(overlay.querySelector('.arrival-type').styles.get('left'), '75px');
-  assert.equal(overlay.querySelector('.arrival-thread').styles.get('height'), '440px');
+  assert.equal(overlay.querySelector('.arrival-type').style.left, '75px');
+  assert.equal(overlay.querySelector('.arrival-thread').style.height, '440px');
   const animations = [...overlay.children.values(), elements.get('.hero-copy'), overlay].flatMap(element => element.calls);
   assert.equal(animations.length, 5);
   assert.ok(animations.every(animation => animation.options.duration === ARRIVAL_DURATION));
