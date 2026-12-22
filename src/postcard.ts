@@ -192,7 +192,7 @@ export function initPostcardStudio(
   const status = root.querySelector<HTMLElement>('[data-pc-status]')!;
   const countEl = root.querySelector<HTMLElement>('[data-pc-count]')!;
   const postmarkDate = root.querySelector<HTMLElement>('[data-pc-date]')!;
-  const noteInput = root.querySelector<HTMLInputElement>('[data-pc-note]')!;
+  const noteInput = root.querySelector<HTMLTextAreaElement>('[data-pc-note]')!;
   const undoBtn = root.querySelector<HTMLButtonElement>('[data-pc-undo]')!;
   const clearBtn = root.querySelector<HTMLButtonElement>('[data-pc-clear]')!;
   const saveBtn = root.querySelector<HTMLButtonElement>('[data-pc-save]')!;
