@@ -35,6 +35,7 @@
     --spring: cubic-bezier(0.22, 1.38, 0.36, 1);
     --thread-color: #c63b1b;
     --muted: #605a51;
+    --mast-h: clamp(82px, 7vw, 118px);
     color: var(--ink);
     background: var(--paper);
     font:
@@ -187,7 +188,7 @@ figcaption,
   justify-content: space-between;
 }
 .mast {
-  height: clamp(82px, 7vw, 118px);
+  height: var(--mast-h);
   border-bottom: 1px solid var(--rule);
   position: relative;
 }
@@ -316,7 +317,9 @@ figcaption a:after,
   grid-template-columns: 39% 61%;
   grid-template-rows: 1fr auto auto 1fr;
   align-items: center;
-  padding: clamp(48px, 5.4vw, 112px) 0;
+  align-content: center;
+  min-height: calc(100svh - var(--mast-h));
+  padding: clamp(32px, 4.5vw, 84px) 0;
 }
 .byline,
 .kicker,
@@ -1998,8 +2001,11 @@ body:has(dialog[open]) {
   }
 }
 @media (max-width: 760px) {
+  :root {
+    --mast-h: 70px;
+  }
   .mast {
-    height: 70px;
+    height: var(--mast-h);
   }
   .brand {
     font-size: 18px;
@@ -2182,7 +2188,7 @@ body:has(dialog[open]) {
     display: flex;
     flex-direction: column;
     align-items: start;
-    min-height: calc(100svh - 70px);
+    min-height: calc(100svh - var(--mast-h));
     padding: 30px 0 max(44px, calc(24px + env(safe-area-inset-bottom)));
   }
   .byline {
