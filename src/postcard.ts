@@ -192,6 +192,7 @@ export function initPostcardStudio(
   const status = root.querySelector<HTMLElement>('[data-pc-status]')!;
   const countEl = root.querySelector<HTMLElement>('[data-pc-count]')!;
   const postmarkDate = root.querySelector<HTMLElement>('[data-pc-date]')!;
+  const messageBox = root.querySelector<HTMLElement>('.pc-message')!;
   const noteInput = root.querySelector<HTMLTextAreaElement>('[data-pc-note]')!;
   const undoBtn = root.querySelector<HTMLButtonElement>('[data-pc-undo]')!;
   const clearBtn = root.querySelector<HTMLButtonElement>('[data-pc-clear]')!;
@@ -274,9 +275,11 @@ export function initPostcardStudio(
       const dx = ((e.clientX - startX) / rect.width) * 100;
       const dy = ((e.clientY - startY) / rect.height) * 100;
       if (Math.abs(dx) > 0.6 || Math.abs(dy) > 0.6) moved = true;
-      let nextX = Math.max(8, Math.min(92, origX + dx));
+      const nextX = Math.max(8, Math.min(92, origX + dx));
       const nextY = Math.max(12, Math.min(88, origY + dy));
-      if (isInMessageZone(nextX, nextY)) nextX = 54;
+      if (isInMessageZone(rect.left + (nextX / 100) * rect.width, rect.top + (nextY / 100) * rect.height)) {
+        return;
+      }
       item.x = nextX;
       item.y = nextY;
       el.style.left = `${item.x}%`;
@@ -408,19 +411,23 @@ export function initPostcardStudio(
     });
   });
 
-  const isInMessageZone = (x: number, y: number) => x >= 56 && y >= 30 && y <= 90;
+  const isInMessageZone = (clientX: number, clientY: number) => {
+    const r = messageBox.getBoundingClientRect();
+    const pad = 4;
+    return clientX >= r.left - pad && clientX <= r.right + pad && clientY >= r.top - pad && clientY <= r.bottom + pad;
+  };
 
-  // Click/tap on the artwork side of the postcard to stamp (never over the message lines).
+  // Click/tap on the postcard to stamp (never over the message lines).
   card.addEventListener('pointerdown', (e) => {
     const target = e.target as HTMLElement;
     if (target.closest('.pc-placed') || target.closest('.pc-message') || target.closest('textarea, input')) return;
-    const rect = card.getBoundingClientRect();
-    const x = ((e.clientX - rect.left) / rect.width) * 100;
-    const y = ((e.clientY - rect.top) / rect.height) * 100;
-    if (isInMessageZone(x, y)) {
+    if (isInMessageZone(e.clientX, e.clientY)) {
       noteInput.focus();
       return;
     }
+    const rect = card.getBoundingClientRect();
+    const x = ((e.clientX - rect.left) / rect.width) * 100;
+    const y = ((e.clientY - rect.top) / rect.height) * 100;
     addStamp(activeStamp, x, y);
   });
 
@@ -429,18 +436,18 @@ export function initPostcardStudio(
   card.addEventListener('pointermove', (e) => {
     if (!finePointer.matches || reduced) return;
     const target = e.target as HTMLElement;
-    const rect = card.getBoundingClientRect();
-    const x = ((e.clientX - rect.left) / rect.width) * 100;
-    const y = ((e.clientY - rect.top) / rect.height) * 100;
     if (
       target.closest('.pc-placed') ||
       target.closest('.pc-message') ||
       target.closest('textarea, input') ||
-      isInMessageZone(x, y)
+      isInMessageZone(e.clientX, e.clientY)
     ) {
       ghost.classList.remove('is-visible');
       return;
     }
+    const rect = card.getBoundingClientRect();
+    const x = ((e.clientX - rect.left) / rect.width) * 100;
+    const y = ((e.clientY - rect.top) / rect.height) * 100;
     ghost.style.left = `${x}%`;
     ghost.style.top = `${y}%`;
     ghost.classList.add('is-visible');
