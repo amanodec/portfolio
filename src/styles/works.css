@@ -136,6 +136,15 @@ html:not(.active) .scroll-thread,
 [data-motion='reduced'] .scroll-thread {
   display: none;
 }
+@media (max-width: 760px), (pointer: coarse) {
+  .scroll-thread {
+    display: none;
+  }
+}
+#menu[data-opened-by='pointer'] .close:focus-visible {
+  outline: none;
+  box-shadow: none;
+}
 .wrap {
   width: min(89%, 1640px);
   margin: auto;
@@ -321,9 +330,22 @@ figcaption,
   margin-bottom: clamp(22px, 2vw, 40px);
 }
 .sun {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   color: var(--red);
-  font: 24px/1 Arial;
+  font-size: 20px;
+  line-height: 1;
   transition: rotate 1s var(--ease);
+}
+.star-mark {
+  display: block;
+  width: 1em;
+  height: 1em;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.1;
+  stroke-linecap: round;
 }
 time {
   font-variant-numeric: tabular-nums;
@@ -2160,7 +2182,8 @@ body:has(dialog[open]) {
     display: flex;
     flex-direction: column;
     align-items: start;
-    padding: 30px 0 12px;
+    min-height: calc(100svh - 70px);
+    padding: 30px 0 max(44px, calc(24px + env(safe-area-inset-bottom)));
   }
   .byline {
     align-self: start;
@@ -2168,7 +2191,7 @@ body:has(dialog[open]) {
     margin-bottom: 12px;
   }
   .sun {
-    font-size: 19px;
+    font-size: 17px;
   }
   h1 {
     font-size: 16.2vw;

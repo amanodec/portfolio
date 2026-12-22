@@ -337,7 +337,13 @@ function animateDetails(details: HTMLDetailsElement) {
 document.querySelectorAll<HTMLDetailsElement>('details').forEach(animateDetails);
 
 const menu = get<HTMLDialogElement>('#menu');
-button('.menu-toggle').onclick = () => menu.showModal();
+button('.menu-toggle').onclick = (event) => {
+  menu.dataset.openedBy = event.detail === 0 ? 'keyboard' : 'pointer';
+  menu.showModal();
+};
+menu.addEventListener('keydown', (event) => {
+  if (event.key === 'Tab') menu.dataset.openedBy = 'keyboard';
+});
 menu.querySelectorAll('a').forEach(
   (link) =>
     (link.onclick = () => {
