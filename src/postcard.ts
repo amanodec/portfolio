@@ -274,8 +274,11 @@ export function initPostcardStudio(
       const dx = ((e.clientX - startX) / rect.width) * 100;
       const dy = ((e.clientY - startY) / rect.height) * 100;
       if (Math.abs(dx) > 0.6 || Math.abs(dy) > 0.6) moved = true;
-      item.x = Math.max(8, Math.min(92, origX + dx));
-      item.y = Math.max(12, Math.min(88, origY + dy));
+      let nextX = Math.max(8, Math.min(92, origX + dx));
+      const nextY = Math.max(12, Math.min(88, origY + dy));
+      if (isInMessageZone(nextX, nextY)) nextX = 54;
+      item.x = nextX;
+      item.y = nextY;
       el.style.left = `${item.x}%`;
       el.style.top = `${item.y}%`;
     });
@@ -405,13 +408,19 @@ export function initPostcardStudio(
     });
   });
 
-  // Click/tap anywhere on the postcard to stamp.
+  const isInMessageZone = (x: number, y: number) => x >= 56 && y >= 30 && y <= 90;
+
+  // Click/tap on the artwork side of the postcard to stamp (never over the message lines).
   card.addEventListener('pointerdown', (e) => {
     const target = e.target as HTMLElement;
-    if (target.closest('.pc-placed') || target.closest('input')) return;
+    if (target.closest('.pc-placed') || target.closest('.pc-message') || target.closest('textarea, input')) return;
     const rect = card.getBoundingClientRect();
     const x = ((e.clientX - rect.left) / rect.width) * 100;
     const y = ((e.clientY - rect.top) / rect.height) * 100;
+    if (isInMessageZone(x, y)) {
+      noteInput.focus();
+      return;
+    }
     addStamp(activeStamp, x, y);
   });
 
@@ -420,13 +429,18 @@ export function initPostcardStudio(
   card.addEventListener('pointermove', (e) => {
     if (!finePointer.matches || reduced) return;
     const target = e.target as HTMLElement;
-    if (target.closest('.pc-placed') || target.closest('input')) {
-      ghost.classList.remove('is-visible');
-      return;
-    }
     const rect = card.getBoundingClientRect();
     const x = ((e.clientX - rect.left) / rect.width) * 100;
     const y = ((e.clientY - rect.top) / rect.height) * 100;
+    if (
+      target.closest('.pc-placed') ||
+      target.closest('.pc-message') ||
+      target.closest('textarea, input') ||
+      isInMessageZone(x, y)
+    ) {
+      ghost.classList.remove('is-visible');
+      return;
+    }
     ghost.style.left = `${x}%`;
     ghost.style.top = `${y}%`;
     ghost.classList.add('is-visible');

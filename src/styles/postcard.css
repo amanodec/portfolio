@@ -242,7 +242,8 @@
   flex-direction: column;
   justify-content: flex-start;
   gap: clamp(6px, 1vw, 12px);
-  pointer-events: none;
+  pointer-events: auto;
+  cursor: text;
 }
 
 .pc-sr-only {
@@ -304,14 +305,30 @@
   opacity: 0.56;
 }
 
-.pc-note-input:focus {
+.pc-note-input:focus,
+.pc-note-input:focus-visible {
   outline: none;
+  box-shadow: none;
+  caret-color: var(--red);
+  background-image: repeating-linear-gradient(
+    to bottom,
+    transparent 0,
+    transparent calc(1.85em - 1px),
+    rgba(198, 59, 27, 0.48) calc(1.85em - 1px),
+    rgba(198, 59, 27, 0.48) 1.85em
+  );
 }
 
-.pc-note-input:focus-visible {
-  outline: 2px solid var(--red);
-  outline-offset: 4px;
-  border-radius: 3px;
+[data-ink='night'] .pc-note-input:focus,
+[data-ink='night'] .pc-note-input:focus-visible {
+  caret-color: #ffb454;
+  background-image: repeating-linear-gradient(
+    to bottom,
+    transparent 0,
+    transparent calc(1.85em - 1px),
+    rgba(255, 180, 84, 0.52) calc(1.85em - 1px),
+    rgba(255, 180, 84, 0.52) 1.85em
+  );
 }
 
 .pc-colophon {
