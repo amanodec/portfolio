@@ -1,5 +1,6 @@
-import { CompositionLab } from './motion/CompositionLab';
+import { initPostcardStudio } from './postcard';
 import { profileContent } from './content/profile';
+import { prepareAudio, rip } from './sound';
 
 const root = document.documentElement;
 const get = <T extends HTMLElement = HTMLElement>(selector: string) => document.querySelector<T>(selector)!;
@@ -10,19 +11,9 @@ const motion = button('.motion-toggle');
 let paused = root.dataset.motion === 'reduced';
 let reduced = paused || preference.matches;
 
-// Schedule the lab only while its springs are moving.
-let frame = 0;
-let previous = 0;
-function requestLabFrame() {
-  if (frame) return;
-  frame = requestAnimationFrame((now) => {
-    frame = 0;
-    const elapsed = Math.min((now - previous) / 1000, 0.05);
-    previous = now;
-    if (lab.update(elapsed)) requestLabFrame();
-  });
-}
-const lab = new CompositionLab(requestLabFrame, new AbortController().signal);
+const postcard = initPostcardStudio(get('#postcard'), {
+  onFirstStamp: () => visited.add('Postcard')
+});
 
 const revealTargets = Array.from(
   document.querySelectorAll<HTMLElement>('.story, .story-end, .clients a, .bio > *, footer .signoff')
@@ -51,7 +42,7 @@ function updateMotion() {
     });
   }
   syncRevealState();
-  lab.setReduced(reduced);
+  postcard.setReduced(reduced);
 }
 motion.onclick = () => {
   paused = !paused;
@@ -136,7 +127,7 @@ const visitedLabels: Record<string, string> = {
   work: 'InternetReceipt',
   zestt: 'Zestt',
   'wedding-save-the-date': 'Shaadi Picture',
-  lab: 'Lab'
+  postcard: 'Postcard'
 };
 const visited = new Set<string>(['Desk']);
 
@@ -174,7 +165,7 @@ const sectionObserver = new IntersectionObserver(
   },
   { rootMargin: '-40% 0px -45% 0px' }
 );
-for (const id of ['home', 'work', 'zestt', 'wedding-save-the-date', 'about', 'lab', 'contact']) {
+for (const id of ['home', 'work', 'zestt', 'wedding-save-the-date', 'about', 'postcard', 'contact']) {
   const el = document.getElementById(id);
   if (el) sectionObserver.observe(el);
 }
@@ -277,6 +268,7 @@ function applyLighting(sourceControl: HTMLElement) {
     if (window.scrollY < window.innerHeight * 0.6) {
       root.style.setProperty('--thread-color', night ? '#ff9365' : '#c63b1b');
     }
+    postcard.setInk(night ? 'night' : 'sunset');
     say(night ? 'Just one more commit…' : 'Back before sunset.');
   };
 
@@ -350,7 +342,6 @@ menu.querySelectorAll('a').forEach(
   (link) =>
     (link.onclick = () => {
       menu.close();
-      if (link.hash === '#lab') get<HTMLDetailsElement>('#lab').open = true;
     })
 );
 document.querySelectorAll('dialog').forEach((dialog) => {
@@ -367,16 +358,6 @@ document.querySelectorAll('dialog').forEach((dialog) => {
       dialog.close();
   });
 });
-const labDetails = get<HTMLDetailsElement>('#lab');
-function revealLab() {
-  if (location.hash === '#lab') labDetails.open = true;
-}
-revealLab();
-window.addEventListener('hashchange', revealLab);
-document
-  .querySelectorAll('a[href="#lab"]')
-  .forEach((link) => link.addEventListener('click', () => (labDetails.open = true)));
-
 // Only explicit desk jumps use the iris. Keep normal anchor history and native scrolling elsewhere.
 document.querySelectorAll<HTMLAnchorElement>('.hero a[href^="#"]').forEach((link) => {
   link.addEventListener('click', (event) => {
@@ -547,53 +528,104 @@ function printDay() {
   hopCharacter();
 }
 
-button('#print').onclick = printDay;
-// Sideways pulls tear off a day. Vertical movement stays with the browser.
-type Pull = { id: number; start: number; last: number; time: number; speed: number };
-let pull: Pull | undefined;
-slip.onpointerdown = (event) => {
-  if (reduced || !event.isPrimary || event.button !== 0) return;
-  gestures.get(slip)?.cancel();
-  slip.setPointerCapture(event.pointerId);
-  pull = { id: event.pointerId, start: event.clientX, last: event.clientX, time: event.timeStamp, speed: 0 };
+button('#print').onclick = () => {
+  rip();
+  printDay();
 };
-slip.onpointermove = (event) => {
-  if (pull?.id !== event.pointerId) return;
-  const dx = event.clientX - pull.start;
-  const angle = Math.tanh(dx / 150) * -22;
-  pull.speed = (event.clientX - pull.last) / Math.max(1, event.timeStamp - pull.time);
-  pull.last = event.clientX;
-  pull.time = event.timeStamp;
-  slip.style.transform = 'rotate(' + angle + 'deg)';
-  slip.classList.toggle('is-tearing', Math.abs(dx) > 62);
-};
-function release(event: PointerEvent) {
-  if (!pull || pull.id !== event.pointerId) return;
-  const dx = pull.last - pull.start;
-  const flick = event.timeStamp - pull.time < 90 && Math.abs(pull.speed) > 0.48 && Math.abs(dx) > 24;
-  const start = slip.style.transform;
-  pull = undefined;
-  slip.classList.remove('is-tearing');
-  slip.style.removeProperty('transform');
-  if (event.type === 'pointerup' && (Math.abs(dx) > 62 || flick)) {
-    printDay();
-  } else if (start) {
-    animate(
-      slip,
-      [
-        { transform: start },
-        { transform: 'rotate(' + Math.sign(dx) * 2 + 'deg)', offset: 0.6 },
-        { transform: 'none' }
-      ],
-      340
-    );
-  }
-}
-slip.onpointerup = release;
-slip.onlostpointercapture = release;
-slip.onpointercancel = release;
 
-// Zestt — From table to live kitchen queue.
+// Exact tear mechanism + perforation sound from internetreceipt-website.
+type TearPull = {
+  id: number;
+  x: number;
+  y: number;
+  travel: number;
+  moved: boolean;
+  progress: number;
+  torn: number;
+};
+
+const receiptFeed = get('[data-receipt-feed]');
+const tearHandle = button('.tear-handle');
+let tearPull: TearPull | null = null;
+let tearTimer: number | undefined;
+let suppressTearClick = false;
+
+function resetTear() {
+  tearPull = null;
+  receiptFeed.removeAttribute('data-state');
+  receiptFeed.style.removeProperty('--pull');
+}
+
+function performTear() {
+  if (tearTimer !== undefined) return;
+  receiptFeed.dataset.handled = 'true';
+  receiptFeed.dataset.state = 'torn';
+  receiptFeed.style.setProperty('--pull', '1');
+  const still = reduced || matchMedia('(forced-colors: active)').matches;
+  tearTimer = window.setTimeout(
+    () => {
+      tearTimer = undefined;
+      resetTear();
+      printDay();
+    },
+    still ? 0 : 260
+  );
+}
+
+tearHandle.addEventListener('pointerdown', (event) => {
+  suppressTearClick = false;
+  if (!event.isPrimary || event.button !== 0 || tearTimer !== undefined) return;
+  tearHandle.setPointerCapture(event.pointerId);
+  prepareAudio();
+  tearPull = {
+    id: event.pointerId,
+    x: event.clientX,
+    y: event.clientY,
+    travel: Math.min(96, receiptFeed.clientWidth * 0.19),
+    moved: false,
+    progress: 0,
+    torn: 0
+  };
+  receiptFeed.dataset.handled = 'true';
+  receiptFeed.dataset.state = 'pulling';
+});
+
+tearHandle.addEventListener('pointermove', (event) => {
+  const p = tearPull;
+  if (!p || p.id !== event.pointerId) return;
+  const dx = event.clientX - p.x;
+  const dy = event.clientY - p.y;
+  if (Math.hypot(dx, dy) > 5) p.moved = true;
+  p.progress = Math.min(1, Math.max(0, dy + Math.abs(dx) * 0.45) / p.travel);
+  receiptFeed.style.setProperty('--pull', String(p.progress));
+  // Let the sheet flex backwards without tearing the same edge twice.
+  const teeth = Math.floor(p.progress * 25);
+  if (p.moved && teeth > p.torn) {
+    rip(teeth - p.torn);
+    p.torn = teeth;
+  }
+});
+
+tearHandle.addEventListener('lostpointercapture', (event) => {
+  if (tearPull?.id === event.pointerId) resetTear();
+});
+
+tearHandle.addEventListener('pointerup', (event) => {
+  const p = tearPull;
+  if (!p || p.id !== event.pointerId) return;
+  tearPull = null;
+  suppressTearClick = p.moved;
+  if (p.progress >= 0.72) performTear();
+  else resetTear();
+});
+
+tearHandle.addEventListener('click', (event) => {
+  if (tearTimer !== undefined || (suppressTearClick && event.detail !== 0)) return;
+  rip();
+  performTear();
+});
+
+// Zestt: from table to live kitchen queue.
 const items = Array.from(document.querySelectorAll<HTMLButtonElement>('.choices button'));
 const order = button('#order');
 const ticket = get('.ticket');
@@ -670,27 +702,7 @@ reset.onclick = () => {
   );
 };
 
-const videoDialog = get<HTMLDialogElement>('#video-dialog');
-const video = get<HTMLVideoElement>('video');
-const walkthrough = new URL('../assets/zestt/guest-walkthrough.mp4', import.meta.url).href;
-videoDialog.onclose = () => video.pause();
-button('[data-open-video]').onclick = () => {
-  if (!video.src) {
-    video.poster = new URL('../assets/zestt/guest-poster.jpg', import.meta.url).href;
-    video.src = walkthrough;
-  }
-  videoDialog.showModal();
-  void video.play().catch(() => {
-    /* Native controls can resume playback. */
-  });
-};
-video.onerror = () => {
-  const link = get<HTMLAnchorElement>('.video-error');
-  link.href = walkthrough;
-  link.hidden = false;
-};
-
-// The Shaadi Picture — clickable poster + button synced together.
+// The Shaadi Picture: clickable poster + button synced together.
 const poster = get('.poster');
 const reveal = button('#reveal');
 function toggleCurtains() {

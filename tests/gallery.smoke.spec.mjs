@@ -71,7 +71,7 @@ test('wedding poster opens and links to the invitation', async ({ page }) => {
   await expect(page.locator('.picture a')).toHaveAttribute('href', 'https://meenakshiwedsdivyam.in/');
 });
 
-test('mobile navigation closes with Escape and opens the lab', async ({ page }) => {
+test('mobile navigation closes with Escape and navigates to the postcard studio', async ({ page }) => {
   test.skip(page.viewportSize().width > 760, 'Compact navigation only');
   await page.goto('/');
   const toggle = page.locator('.menu-toggle');
@@ -81,37 +81,31 @@ test('mobile navigation closes with Escape and opens the lab', async ({ page }) 
   await page.keyboard.press('Escape');
   await expect(toggle).toBeFocused();
   await toggle.click();
-  await page.locator('#menu a[href="#lab"]').click();
+  await page.locator('#menu a[href="#postcard"]').click();
   await expect(page.locator('#menu')).toBeHidden();
-  await expect(page).toHaveURL(/#lab$/);
-  await expect(page.locator('#lab')).toHaveJSProperty('open', true);
+  await expect(page).toHaveURL(/#postcard$/);
+  await expect(page.locator('#postcard-title')).toBeVisible();
 });
 
-test('composition lab responds to keyboard, exposes layers, rebuilds, and resets', async ({ page }) => {
-  await page.goto('/#lab');
-  const type = page.locator('[data-lab-grab="type"]');
-  const card = page.locator('[data-lab-grab="card"]');
-  await type.focus();
-  await page.keyboard.press('ArrowRight');
-  await expect
-    .poll(() =>
-      page.locator('[data-lab]').evaluate((element) => parseFloat(element.style.getPropertyValue('--type-x')))
-    )
-    .toBeGreaterThan(10);
-  await card.click();
-  await expect(card).toHaveAttribute('aria-pressed', 'true');
-  await page.locator('[data-lab-colour="cobalt"]').click();
-  await expect(page.locator('[data-lab-colour="cobalt"]')).toHaveAttribute('aria-pressed', 'true');
-  await page.locator('[data-lab-rebuild]').click();
-  await expect(card).toHaveAttribute('aria-pressed', 'false');
-  await expect(page.locator('[data-lab-edition]')).toHaveText('002');
-  await expect(page.locator('[data-lab-state]')).toHaveText('Composed by you');
+test('postcard studio stamps, toggles ink, edits note, downloads PNG, and clears', async ({ page }) => {
+  await page.goto('/#postcard');
+  await expect(page.locator('.pc-placed')).toHaveCount(2);
+  await page.locator('[data-pc-stamp="tram"]').click();
+  await expect(page.locator('[data-pc-stamp="tram"]')).toHaveAttribute('aria-pressed', 'true');
+  const card = page.locator('[data-pc-card]');
+  await card.focus();
+  await page.keyboard.press('Enter');
+  await expect(page.locator('.pc-placed')).toHaveCount(3);
+  await page.locator('[data-pc-ink="night"]').click();
+  await expect(page.locator('#postcard')).toHaveAttribute('data-ink', 'night');
+  await page.locator('[data-pc-note]').fill('Chai by the Hooghly.');
   const download = page.waitForEvent('download');
-  await page.locator('[data-lab-save]').click();
-  expect((await download).suggestedFilename()).toBe('aman-composition-002.svg');
-  await page.locator('[data-lab-reset]').click();
-  await expect(page.locator('[data-lab-edition]')).toHaveText('001');
-  await expect(page.locator('[data-lab-colour="vermilion"]')).toHaveAttribute('aria-pressed', 'true');
+  await page.locator('[data-pc-save]').click();
+  expect((await download).suggestedFilename()).toBe('postcard-from-kolkata.png');
+  await page.locator('[data-pc-undo]').click();
+  await expect(page.locator('.pc-placed')).toHaveCount(2);
+  await page.locator('[data-pc-clear]').click();
+  await expect(page.locator('.pc-placed')).toHaveCount(0);
 });
 
 test('professional experience remains accessible', async ({ page }) => {
@@ -125,10 +119,11 @@ test('reduced motion follows the system and manual preferences persist', async (
   await page.goto('/');
   await expect(page.locator('html')).toHaveAttribute('data-motion', 'reduced');
   await expect(page.locator('.motion-toggle')).toBeDisabled();
-  await page.locator('#lab summary').click();
-  await expect(page.locator('[data-lab-rebuild]')).toBeEnabled();
-  await page.locator('[data-lab-grab="card"]').click();
-  await expect(page.locator('[data-lab]')).toHaveCSS('--lift', '1.0000');
+  await expect(page.locator('[data-pc-save]')).toBeEnabled();
+  await page.locator('[data-pc-stamp="durga"]').click();
+  await page.locator('[data-pc-card]').focus();
+  await page.keyboard.press('Enter');
+  await expect(page.locator('.pc-placed')).toHaveCount(3);
   await expect(page.locator('#contact-title')).toHaveCSS('opacity', '1');
   await page.emulateMedia({ reducedMotion: 'no-preference' });
   await expect(page.locator('.motion-toggle')).toBeEnabled();
@@ -136,19 +131,6 @@ test('reduced motion follows the system and manual preferences persist', async (
   await expect(page.locator('html')).toHaveAttribute('data-motion', 'reduced');
   await page.reload();
   await expect(page.locator('html')).toHaveAttribute('data-motion', 'reduced');
-});
-
-test('walkthrough loads on request and pauses when dismissed', async ({ page }) => {
-  await page.goto('/');
-  await page.locator('[data-open-video]').click();
-  const video = page.locator('#video-dialog video');
-  await expect(page.locator('#video-dialog')).toBeVisible();
-  await expect.poll(() => video.evaluate((element) => element.readyState >= 2)).toBe(true);
-  await expect.poll(() => video.evaluate((element) => element.duration)).toBeGreaterThan(10);
-  await expect(page.locator('.video-error')).toBeHidden();
-  await page.keyboard.press('Escape');
-  await expect(page.locator('#video-dialog')).toBeHidden();
-  await expect(video).toHaveJSProperty('paused', true);
 });
 
 test('layouts stay within the viewport at phone, tablet, and desktop widths', async ({ page }) => {
@@ -197,7 +179,7 @@ test('page passes automated accessibility checks', async ({ page }) => {
   expect(violations.map((v) => ({ id: v.id, nodes: v.nodes.map((n) => n.target) }))).toEqual([]);
 });
 
-test('night mode preserves automated accessibility checks including lab summary', async ({ page }) => {
+test('night mode preserves automated accessibility checks including postcard studio', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.goto('/');
   await page.locator('.lamp').click();

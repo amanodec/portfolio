@@ -1,4 +1,4 @@
-# Aman Sharma — cinematic gallery portfolio
+# Aman Sharma: cinematic gallery portfolio
 
 A light portfolio built around expressive typography, tactile artwork, real product footage, and a scroll-driven composition: “between logic and feeling.” The current direction is porcelain white, warm charcoal, and vermilion.
 
